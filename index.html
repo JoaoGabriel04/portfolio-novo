@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0607">
+<meta name="color-scheme" content="dark">
+<!-- antes de qualquer conteúdo: a tela de carregamento cobre a página desde o primeiro quadro -->
+<script>document.documentElement.classList.add('js', 'presa'); history.scrollRestoration = 'manual';</script>
+<title>João Gabriel Castro Silva | Vibecoder</title>
+<meta name="description" content="Portfólio de João Gabriel Castro Silva, vibecoder de Grajaú, Maranhão. Projetos web criados com a ajuda do Claude.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="João Gabriel Castro Silva | Vibecoder">
+<meta property="og:description" content="Portfólio de João Gabriel, vibecoder de Grajaú, Maranhão. Projetos web criados com a ajuda do Claude.">
+<meta property="og:url" content="https://portfolio.gaslv.dev/">
+<meta property="og:image" content="https://portfolio.gaslv.dev/img/compartilhar.jpg">
+<link rel="canonical" href="https://portfolio.gaslv.dev/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="img/icone.svg">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<link rel="preload" href="fontes-web/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/pagina.css">
+<noscript><style>#entrada, #palco, #dica, #pular { display:none !important; }</style></noscript>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/particulas.js">
+<link rel="modulepreload" href="js/entrada.js">
+<link rel="modulepreload" href="js/formas/rosto.js">
+<link rel="modulepreload" href="js/formas/origem.js">
+<link rel="modulepreload" href="js/formas/formacao.js">
+<link rel="modulepreload" href="js/formas/projetos.js">
+<link rel="modulepreload" href="js/formas/proximo.js">
+</head>
+<body>
+
+<div id="entrada">
+  <p class="linha" aria-hidden="true"><span id="barra"></span><i class="cursor"></i></p>
+  <p id="pct" role="status">0%</p>
+  <button id="entrar" disabled><span class="mouse">Clique na tela para entrar</span><span class="toque">Toque na tela para entrar</span></button>
+</div>
+<script>
+  // a contagem anda enquanto a biblioteca 3D ainda baixa; main.js assume daqui
+  window.pct0 = 0;
+  (function contar() {
+    if (pct0 === null) return;
+    pct0 += (.24 - pct0) * .006;
+    document.querySelector('#pct').textContent = Math.floor(pct0 * 100) + '%';
+    document.querySelector('#barra').style.setProperty('--pct', pct0);
+    requestAnimationFrame(contar);
+  })();
+</script>
+
+<canvas id="palco" aria-hidden="true"></canvas>
+
+<header id="topo">
+  <a class="marca" href="#rosto" aria-label="João Gabriel, voltar ao início">JG<i class="cursor"></i></a>
+  <nav aria-label="Principal"><a href="#projetos">Projetos</a><a href="#contato">Contato</a></nav>
+</header>
+
+<main>
+  <div id="descida">
+    <section class="cena" id="rosto">
+      <img class="retrato" src="img/rosto-luz.webp" width="1024" height="1024" alt="Foto de João Gabriel sorrindo, de camisa branca, com uma luz vermelha suave de um lado" loading="lazy">
+      <div class="texto">
+        <p class="prompt"><span>crie joão gabriel</span><i class="cursor"></i></p>
+        <h1>João Gabriel Castro Silva</h1>
+        <p>Vibecoder. Eu descrevo a ideia, o Claude me ajuda a construir, e o projeto vai ao ar.</p>
+      </div>
+    </section>
+
+    <section class="cena" id="origem">
+      <div class="texto">
+        <p class="prompt"><span>de onde ele é?</span><i class="cursor"></i></p>
+        <h2>Grajaú, Maranhão</h2>
+        <p>É do interior do estado que eu desenvolvo meus projetos.</p>
+      </div>
+    </section>
+
+    <section class="cena" id="formacao">
+      <div class="texto">
+        <p class="prompt"><span>o que ele estuda?</span><i class="cursor"></i></p>
+        <h2>Duas faculdades ao mesmo tempo</h2>
+        <ul class="cursos">
+          <li><strong>Ciência da Computação</strong> UNIGRANDE</li>
+          <li><strong>Análise e Desenvolvimento de Sistemas</strong> IFMA Campus Grajaú, presencial</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="cena" id="projetos-cena">
+      <div class="texto">
+        <p class="prompt"><span>mostre o que ele já fez</span><i class="cursor"></i></p>
+        <div class="passos">
+          <div class="passo" data-de="0" data-ate=".45"><h2>SkillHub</h2><p>Pesquisa na faculdade. Uma plataforma que aproxima talentos de clientes e pequenas empresas.</p></div>
+          <div class="passo" data-de=".45" data-ate=".72"><h2>Cronarca</h2><p>Um jogo incremental medieval que roda no navegador.</p></div>
+          <div class="passo" data-de=".72" data-ate="2"><h2>GameBank</h2><p>O banqueiro digital para partidas de Super Banco Imobiliário.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cena" id="proximo">
+      <div class="texto">
+        <p class="prompt"><span>qual é o próximo?</span><i class="cursor"></i></p>
+        <h2>Sua ideia pode ser o próximo prompt.</h2>
+        <p class="acoes"><a class="botao" href="#contato">Falar comigo</a> <a class="botao discreto" href="#projetos">Ver todos os projetos</a></p>
+      </div>
+    </section>
+  </div>
+
+  <div id="depois">
+<section id="projetos">
+  <h2>Projetos</h2>
+  <div class="lista">
+    <article class="projeto destaque surge">
+      <img class="logo" src="img/projetos/skillhub-logo.webp" width="424" height="480" alt="Logo do SkillHub" loading="lazy">
+      <div class="ficha">
+        <p class="prompt" aria-hidden="true">skillhub</p>
+        <h3>SkillHub</h3>
+        <p>Pesquisa na faculdade. Uma plataforma que aproxima talentos de clientes e pequenas empresas. Tem pedidos de serviço, loja de produtos, comunidade e avaliações.</p>
+        <p class="tecnologias">TypeScript, Next.js, Tailwind CSS, Express, Prisma, PostgreSQL</p>
+        <p class="links">
+          <a href="https://github.com/JoaoGabriel04/SkillHub" target="_blank" rel="noopener">Código no GitHub<span class="so-leitor">: SkillHub</span></a>
+        </p>
+      </div>
+    </article>
+    <article class="projeto grande surge">
+      <img class="captura" src="img/projetos/cronarca.webp" width="1200" height="750" alt="Tela inicial do Cronarca: um castelo em pixel art à noite e os botões para começar a jogar" loading="lazy">
+      <div class="ficha">
+        <p class="prompt" aria-hidden="true">cronarca</p>
+        <h3>Cronarca</h3>
+        <p>Um jogo incremental medieval que roda no navegador. Você ergue um reino, avança por eras e disputa o ranking.</p>
+        <p class="tecnologias">TypeScript, Next.js, Express, Prisma, PostgreSQL, GSAP</p>
+        <p class="links">
+          <a href="https://cronarca.vercel.app" target="_blank" rel="noopener">Ver no ar<span class="so-leitor">: Cronarca</span></a>
+          <a href="https://github.com/JoaoGabriel04/Cronarca" target="_blank" rel="noopener">Código no GitHub<span class="so-leitor">: Cronarca</span></a>
+        </p>
+      </div>
+    </article>
+    <article class="projeto grande inverso surge">
+      <img class="captura" src="img/projetos/gamebank.webp" width="1200" height="750" alt="Tela inicial do GameBank: o nome do jogo sobre uma cidade, com botões para criar ou ver sessões" loading="lazy">
+      <div class="ficha">
+        <p class="prompt" aria-hidden="true">gamebank</p>
+        <h3>GameBank</h3>
+        <p>O banqueiro digital para partidas de Super Banco Imobiliário. Controla saldos, propriedades e negociações em tempo real.</p>
+        <p class="tecnologias">TypeScript, Next.js, Express, Prisma, PostgreSQL, Socket.IO, Tailwind CSS</p>
+        <p class="links">
+          <a href="https://gamebankio.vercel.app" target="_blank" rel="noopener">Ver no ar<span class="so-leitor">: GameBank</span></a>
+          <a href="https://github.com/JoaoGabriel04/GameBank" target="_blank" rel="noopener">Código no GitHub<span class="so-leitor">: GameBank</span></a>
+        </p>
+      </div>
+    </article>
+    <article class="projeto linha surge">
+      <div class="ficha">
+        <p class="prompt" aria-hidden="true">ifome</p>
+        <h3>IFome</h3>
+        <p>Pedidos de lanche na cantina do IFMA Campus Grajaú, com horário marcado para retirar. Projeto em equipe.</p>
+        <p class="tecnologias">TypeScript, Next.js, Express, Prisma, MySQL, Tailwind CSS</p>
+        <p class="links">
+          <a href="https://github.com/JoaoGabriel04/ifome" target="_blank" rel="noopener">Código no GitHub<span class="so-leitor">: IFome</span></a>
+        </p>
+      </div>
+    </article>
+    <article class="projeto linha surge">
+      <div class="ficha">
+        <p class="prompt" aria-hidden="true">futix</p>
+        <h3>Futix</h3>
+        <p>Organiza o futebol: cria uma sala, convida jogadores, sorteia times equilibrados e acompanha a partida ao vivo.</p>
+        <p class="tecnologias">TypeScript, Next.js, Express, Prisma, PostgreSQL, Socket.IO</p>
+        <p class="links">
+          <a href="https://github.com/JoaoGabriel04/Futix" target="_blank" rel="noopener">Código no GitHub<span class="so-leitor">: Futix</span></a>
+        </p>
+      </div>
+    </article>
+    <article class="projeto linha surge">
+      <div class="ficha">
+        <p class="prompt" aria-hidden="true">medismart</p>
+        <h3>MediSmart</h3>
+        <p>Ajuda idosos com remédios de uso contínuo. O idoso marca o que tomou e o cuidador acompanha.</p>
+        <p class="tecnologias">TypeScript, Next.js, Express, Prisma, PostgreSQL, Tailwind CSS</p>
+        <p class="links">
+          <a href="https://github.com/JoaoGabriel04/MedLembra" target="_blank" rel="noopener">Código no GitHub<span class="so-leitor">: MediSmart</span></a>
+        </p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section id="processo">
+  <h2>Como eu trabalho</h2>
+  <ol class="etapas">
+    <li class="surge">Eu penso no problema e descrevo o que quero.</li>
+    <li class="surge">O Claude me ajuda a escrever o código.</li>
+    <li class="surge">Eu testo, corrijo o rumo e publico.</li>
+  </ol>
+  <h3>Ferramentas</h3>
+  <ul class="ferramentas">
+    <li>TypeScript</li>
+    <li>React</li>
+    <li>Next.js</li>
+    <li>Node.js</li>
+    <li>Express</li>
+    <li>Prisma</li>
+    <li>PostgreSQL</li>
+    <li>Tailwind CSS</li>
+    <li>GSAP</li>
+    <li>Claude</li>
+  </ul>
+</section>
+
+<section id="contato">
+  <h2>Vamos conversar sobre estágio, projeto ou pesquisa?</h2>
+  <p class="acoes">
+    <a class="botao" href="https://www.linkedin.com/in/joaogabriel04/" target="_blank" rel="noopener">Falar no LinkedIn</a>
+    <a class="botao discreto" href="https://github.com/JoaoGabriel04" target="_blank" rel="noopener">GitHub</a>
+    <a class="botao discreto" href="https://www.instagram.com/gabrielcaslv/" target="_blank" rel="noopener">Instagram</a>
+  </p>
+</section>
+
+<footer class="rodape">
+  <p>João Gabriel Castro Silva</p>
+  <p>Grajaú, Maranhão</p>
+</footer>
+  </div>
+</main>
+
+<button id="dica" class="fora"><i class="seta" aria-hidden="true"></i><span class="mouse">Role para descer</span><span class="toque">Deslize para cima</span></button>
+<a id="pular" href="#projetos">Pular</a>
+
+<script type="module" src="js/main.js" onerror="document.documentElement.classList.remove('js', 'presa')"></script>
+</body>
+</html>

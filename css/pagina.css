@@ -1,0 +1,72 @@
+/* Página comum, depois da animação. Variáveis, fontes e botões vêm de base.css. */
+#depois section { padding:6rem var(--margem) 2rem; scroll-margin-top:calc(1rem + env(safe-area-inset-top, 0px)); }
+#depois section > * { max-width:72rem; margin-inline:auto; }
+#depois h2 { font-size:clamp(2rem, 4vw, 3.2rem); margin-bottom:2.5rem; }
+.so-leitor { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+.projeto { display:grid; gap:1.5rem 3.5rem; align-items:center; padding-block:3rem; border-top:1px solid #3a2226; }
+.ficha { display:grid; gap:.8rem; justify-items:start; min-width:0; }
+.ficha > p:not([class]) { max-width:34rem; color:#DCC9C7; }
+.ficha h3 { font-size:1.6rem; }
+.ficha .prompt { font-size:.875rem; }
+.tecnologias { color:var(--apoio); font-size:.95rem; }
+.links { display:flex; flex-wrap:wrap; column-gap:1.5rem; }
+.links a { padding:.6rem 0; font-weight:600; text-underline-offset:.3em; text-decoration-color:var(--vermelho); }
+
+.destaque { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); background:var(--superficie); border:0; border-radius:4px; padding:clamp(1.5rem, 5vw, 4.5rem); margin-bottom:2rem; }
+.destaque .ficha { grid-row:1; }
+.destaque .logo { grid-row:1; grid-column:2; justify-self:center; width:min(100%, 18rem); }
+.destaque h3 { font-size:clamp(2.4rem, 6vw, 4.5rem); }
+.destaque .ficha > p:not([class]) { font-size:1.2rem; }
+
+.grande { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); }
+.grande h3 { font-size:clamp(1.8rem, 3vw, 2.6rem); }
+.captura { width:100%; border-radius:4px; }
+.inverso { grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); }
+.inverso .captura { grid-column:2; grid-row:1; }
+.inverso .ficha { grid-column:1; grid-row:1; }
+
+/* menores: uma linha cada, só tipografia */
+.linha.projeto { padding-block:2rem; }
+.linha .ficha { grid-template-columns:minmax(0,1fr) minmax(0,2fr); column-gap:3.5rem; }
+.linha .ficha > * { grid-column:2; }
+.linha .prompt { grid-column:1; grid-row:1; }
+.linha .ficha > h3 { grid-column:1; grid-row:2; align-self:start; }
+.linha .ficha > p:not([class]) { grid-row:1 / span 2; align-self:start; }
+
+.etapas { list-style:none; counter-reset:none; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:2rem; }
+.etapas li { font:500 1.3rem/1.45 var(--mono); font-stretch:75%; border-top:2px solid #6b4a4a; padding-top:1.2rem; text-wrap:balance; }
+.etapas li:last-child { border-color:var(--vermelho); }
+#processo h3 { font-size:1.2rem; margin-top:4rem; margin-bottom:1rem; }
+.ferramentas { list-style:none; display:flex; flex-wrap:wrap; gap:.4rem 2rem; font-size:1.2rem; color:#DCC9C7; }
+
+#contato h2 { max-width:72rem; font-size:clamp(2rem, 5vw, 4rem); }
+#contato .acoes { display:flex; flex-wrap:wrap; gap:.8rem; }
+
+/* o espaço de baixo deixa o botão fixo do canto livre */
+.rodape { margin:5rem max(var(--margem), calc(50% - 36rem)) 0; padding:1.5rem 0 calc(var(--baixo) + 5rem); border-top:1px solid #3a2226; color:var(--apoio); font-size:.95rem; }
+
+@media (hover:hover) {
+  .links a:hover { color:var(--vermelho); }
+  .captura { transition:scale .4s cubic-bezier(.2,.7,.2,1); }
+  .grande:hover .captura { scale:1.015; }
+}
+
+@media (max-width:900px) {
+  .destaque, .grande, .inverso { grid-template-columns:minmax(0,1fr); }
+  .destaque .logo { grid-column:1; grid-row:1; justify-self:start; width:7rem; }
+  .destaque .ficha { grid-row:2; }
+  .inverso .captura, .inverso .ficha { grid-column:1; grid-row:auto; }
+  .linha .ficha { grid-template-columns:minmax(0,1fr); }
+  .linha .ficha > * { grid-column:1; }
+  .linha .ficha > *, .linha .ficha > h3, .linha .ficha > p:not([class]) { grid-row:auto; }
+  .etapas { grid-template-columns:minmax(0,1fr); }
+}
+
+/* entrada na rolagem: só onde o navegador faz sozinho; sem suporte, tudo já aparece */
+@media (prefers-reduced-motion:no-preference) {
+  @supports (animation-timeline:view()) {
+    .surge { animation:surgir linear both; animation-timeline:view(); animation-range:entry 0% entry 40%; }
+    @keyframes surgir { from { opacity:.2; translate:0 2.5rem; } }
+  }
+}
