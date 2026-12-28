@@ -4,7 +4,7 @@ import { convidar, aoEntrar } from './entrada.js';
 
 const IDS = ['rosto', 'origem', 'formacao', 'projetos', 'proximo'];
 const DURACAO = { rosto: 8, origem: 5, formacao: 5.5, projetos: 13, proximo: 3.5 };   // segundos, sem contar as passagens
-const PASSAGEM = 2.4;            // o texto antigo sai, o prompt novo se escreve e só então a nuvem obedece
+const PASSAGEM = 1.8;            // o texto antigo sai, o prompt novo se escreve e só então a nuvem obedece
 const TROCA = 0.25;              // momento da passagem em que a cena nova assume
 const DIGITAR = 1.1;             // segundos para o prompt se escrever
 const FIM = IDS.length - 1;
@@ -70,44 +70,59 @@ async function iniciar() {
   const apontar = e => { mira.x = e.clientX / innerWidth * 2 - 1; mira.y = e.clientY / innerHeight * 2 - 1; forca = 1; toque = e.pointerType === 'touch'; };
   if (!calm) { addEventListener('pointermove', apontar, { passive: true }); addEventListener('pointerdown', apontar, { passive: true }); }
 
-  /* ritmo: um gesto só diz "avance" ou "volte"; o site toca cada cena inteira.
+  /* ritmo: um arrasto, uma seção, a qualquer hora. A troca acompanha o dedo; ao soltar, completa ou volta.
+     A cena toca do começo ao chegar (cabeca, 0..1) e depois segue viva (vivo, em segundos).
      A história ocupa o topo da página; a página comum rola normalmente abaixo dela. */
-  let indice = 0, cabeca = 0, vel = 0, sentido = 0, passagem = null, ate = FIM, escrito = false, chegou = 0, ultimo = 0, tempo = 0;
-  const noTopo = () => scrollY < 2, contada = () => indice === FIM && cabeca === 1 && !sentido && !passagem;
+  let indice = 0, cabeca = 0, vivo = 0, deNovo = false, passagem = null, fila = 0, chegou = 0, ultimo = 0, tempo = 0;
+  const noTopo = () => scrollY < 2, contada = () => indice === FIM && !passagem;
   let dono = null;   // cada toque pertence inteiro à história ou à página
 
-  function passar(para, dir) { passagem = { de: indice, para, em: dir > 0 ? 0 : 1, t: 0 }; }
+  function ficar(i, c = 0) { indice = i; cabeca = c; vivo = fila = 0; deNovo = false; passagem = null; }
   function avancar(dt) {
-    if (calm) { indice = limitar(Math.round(scrollY / innerHeight), 0, FIM); cabeca = 1; escrito = true; return; }
+    if (calm) { ficar(limitar(Math.round(scrollY / innerHeight), 0, FIM), 1); return; }
     if (passagem) {
-      passagem.t += dt / PASSAGEM * (sentido < 0 ? 2 : 1);
-      if (passagem.t >= 1) {
-        ({ para: indice, em: cabeca } = passagem);
-        passagem = null; vel = 0; escrito = cabeca === 1;
-        if (escrito && !indice) sentido = 0;   // a volta termina na foto, sem desfazê-la
-      }
-    } else if (sentido) {
-      vel = mix(vel, sentido * (sentido < 0 ? 3 : 1) / DURACAO[IDS[indice]], 1 - Math.exp(-5 * dt));
-      cabeca = limitar(cabeca + vel * dt, 0, 1);
-      if (sentido > 0 && cabeca === 1) {
-        if (indice < ate) passar(indice + 1, 1);
-        else { sentido = vel = 0; chegou = performance.now(); }
-      } else if (sentido < 0 && cabeca === 0) {
-        if (indice) passar(indice - 1, -1); else sentido = vel = 0;
-      }
-    }
+      const p = passagem;
+      if (p.presa) p.t = mix(p.t, p.meta, 1 - Math.exp(-20 * dt));
+      else p.t += p.desiste ? -dt * .6 : dt / PASSAGEM;
+      if (p.t >= 1) { const f = fila; ficar(p.para); fila = f; chegou = performance.now(); }
+      else if (p.t < 0) passagem = null;
+    } else if (fila) passa(fila);
+    else if (cabeca < 1) cabeca = Math.min(1, cabeca + dt / DURACAO[IDS[indice]]);
+    else if (cenas[indice].mod.ciclo) { cabeca = 0; deNovo = true; }
+    else vivo += dt;
   }
-  // devolve true quando a rolagem é da história, e não da página
-  function gesto(dir) {
+  const trocar = (para, dir, presa = false) => { passagem = { para, dir, presa, t: 0, meta: 0 }; };
+  function passa(dir) {
+    fila = passagem ? dir : 0;   // arrastou durante uma troca: a próxima vem em seguida
+    if (fila) return;
+    if (dir > 0 && indice === FIM) irPara('#projetos');
+    else if (cenas[indice + dir]) trocar(indice + dir, dir);
+  }
+  // o arrasto, com o dedo ou com o mouse
+  let pegou = null, quando = 0;
+  function pega(y) { pegou = y; quando = performance.now(); }
+  function puxa(y) {
+    if (pegou === null || (passagem && !passagem.presa)) return;
+    const d = pegou - y, dir = Math.sign(d), quanto = Math.min(1, Math.abs(d) / (innerHeight * .4));
+    if (Math.abs(d) < 6 || !cenas[indice + dir]) { if (passagem) passagem.meta = 0; return; }
+    if (passagem?.dir !== dir) trocar(indice + dir, dir, true);
+    passagem.meta = quanto * (TROCA - .01);
+    if (quanto === 1) larga(y);   // arrastou bastante: não precisa soltar
+  }
+  function larga(y) {
+    if (pegou === null) return;
+    const d = pegou - y, tamanho = Math.abs(d), vale = tamanho > innerHeight * .12 || (tamanho > 24 && tamanho / (performance.now() - quando) > .35);
+    pegou = null;
+    if (passagem?.presa) { passagem.presa = false; passagem.desiste = !vale || Math.sign(d) !== passagem.dir; }
+    else if (vale) passa(Math.sign(d));
+  }
+  // um giro da roda, uma seção; devolve true quando o giro é da história, e não da página
+  function girar(dir) {
     const agora = performance.now(), novo = agora - ultimo > 250;
     ultimo = agora;
     if (!noTopo() || (dir < 0 && !indice && !passagem)) return false;
-    if (dir > 0 && indice === FIM && cabeca === 1 && !passagem && !sentido)
-      return !(agora - chegou > 2500 || (novo && agora - chegou > 500));   // a roda que já vinha girando não pula o fim
-    if (passagem) { sentido = dir; ate = FIM; return true; }   // termina a passagem e só então muda de rumo
-    if (dir > 0) { ate = FIM; if (cabeca < .02) escrito = false; }
-    else if (!sentido) escrito = true;
-    sentido = dir;
+    if (dir > 0 && contada()) return !(agora - chegou > 2500 || (novo && agora - chegou > 500));   // a roda que já vinha girando não pula o fim
+    if (!passagem && (novo || agora - chegou > 2500)) passa(dir);
     return true;
   }
   let destino = null, lugar = 0;   // página comum: a roda marca o destino e a página desliza até ele
@@ -120,22 +135,21 @@ async function iniciar() {
     if (lugar === destino) destino = null;
   }
   function irPara(hash) {
-    destino = dono = null;
+    destino = dono = pegou = null;
     const alvo = $(hash), i = cenas.findIndex(c => c.secao === alvo);
     if (!alvo) return;
     history.replaceState(null, '', hash);
-    if (i < 0) { sentido = 0; passagem = null; indice = FIM; cabeca = 1; escrito = true; alvo.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); alvo.tabIndex = -1; alvo.focus({ preventScroll: true }); return; }
+    if (i < 0) { ficar(FIM, 1); alvo.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); alvo.tabIndex = -1; alvo.focus({ preventScroll: true }); return; }
     scrollTo({ top: 0, behavior: 'smooth' });
     if (calm) return;
-    ate = i; sentido = 1;
-    if (i === indice) { cabeca = 0; escrito = false; } else passar(i, 1);
+    if (i === indice) ficar(i); else { fila = 0; trocar(i, Math.sign(i - indice)); }
   }
 
   function ouvir() {
     addEventListener('wheel', e => {
       if (e.ctrlKey) return;
       if (!destino) {   // enquanto a página desliza, a roda é dela
-        if (Math.abs(e.deltaY) > 3) { if (gesto(Math.sign(e.deltaY))) return e.preventDefault(); }
+        if (Math.abs(e.deltaY) > 3) { if (girar(Math.sign(e.deltaY))) return e.preventDefault(); }
         else if (noTopo()) return;
       }
       if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
@@ -145,24 +159,31 @@ async function iniciar() {
     }, { passive: false });
     for (const tipo of ['keydown', 'pointerdown', 'touchstart']) addEventListener(tipo, () => { destino = dono = null; }, { passive: true });
     let y0 = 0;
-    addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dono = !noTopo() ? 'pagina' : contada() ? null : 'historia'; }, { passive: true });
+    addEventListener('touchstart', e => { if (e.touches.length > 1) return larga(pegou); pega(y0 = e.touches[0].clientY); dono = !noTopo() ? 'pagina' : contada() ? null : 'historia'; }, { passive: true });
     addEventListener('touchmove', e => {
       if (e.touches.length > 1 || dono === 'pagina') return;
       const d = y0 - e.touches[0].clientY;
       if (!dono) {
         if (!d) return;
         dono = d > 0 ? 'pagina' : 'historia';   // decide já no primeiro movimento: depois dele o navegador não devolve a rolagem
-        if (dono === 'pagina') return;
+        if (dono === 'pagina') { pegou = null; return; }
       }
       if (e.cancelable) e.preventDefault();
-      if (Math.abs(d) > 28) { y0 = e.touches[0].clientY; gesto(Math.sign(d)); }
+      puxa(e.touches[0].clientY);
     }, { passive: false });
+    addEventListener('touchend', e => { if (dono === 'historia') larga(e.changedTouches[0].clientY); else pegou = null; });
+    for (const tipo of ['touchcancel', 'blur']) addEventListener(tipo, () => larga(pegou));
+    addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0 && noTopo() && !e.target.closest('a, button')) pega(e.clientY); });
+    addEventListener('pointermove', e => { if (e.pointerType === 'mouse') puxa(e.clientY); });
+    addEventListener('pointerup', e => { if (e.pointerType === 'mouse') larga(e.clientY); });
     addEventListener('keydown', e => {
       if (e.target.closest('input, textarea') || (e.key === ' ' && e.target.closest('a, button'))) return;
       const dir = { ArrowDown: 1, PageDown: 1, ' ': e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 }[e.key];
-      if (dir && gesto(dir)) e.preventDefault();
+      if (!dir || !noTopo() || (dir > 0 && contada()) || (dir < 0 && !indice && !passagem)) return;
+      e.preventDefault();
+      if (!e.repeat) passa(dir);
     });
-    $('#dica').onclick = () => { if (contada()) irPara('#projetos'); else { scrollTo(0, 0); gesto(1); } };
+    $('#dica').onclick = () => { if (contada()) irPara('#projetos'); else { scrollTo(0, 0); passa(1); } };
   }
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]');
@@ -173,19 +194,19 @@ async function iniciar() {
 
   /* que formas estão em cena agora */
   function formasAgora() {
-    if (passagem) {
-      const { de, para, em, t } = passagem, a = cenas[de].formas, b = cenas[para].formas;
-      return [a[em ? 0 : a.length - 1], b[em ? b.length - 1 : 0], suave(t, .42, 1)];
-    }
     const { formas, id } = cenas[indice], k = formas.findLastIndex(f => f.de <= cabeca), f = formas[k];
-    return k ? [formas[k - 1], f, limitar((cabeca - f.de) * DURACAO[id] / (f.leva ?? 1.6), 0, 1)] : [f, f, 1];
+    const antes = formas[k - 1] ?? (deNovo ? formas.at(-1) : f), m = limitar((cabeca - f.de) * DURACAO[id] / (f.leva ?? 1.6), 0, 1);
+    if (!passagem) return [antes, f, m];
+    // saiu no meio de uma transformação: ela vai para o lado mais perto, e só então a nuvem segue para a cena nova
+    const { para, t } = passagem, perto = Math.round(m);
+    return t < .42 ? [antes, f, mix(m, perto, suave(t, 0, .4))] : [perto ? f : antes, cenas[para].formas[0], suave(t, .42, 1)];
   }
 
   function desenhar(dt) {
     tempo += dt;
     const [a, b, m] = formasAgora();
     nuvem.mostrar(a, b, m);
-    const t = passagem?.t ?? 0, meio = passagem && t >= TROCA, atual = meio ? passagem.para : indice, local = meio ? passagem.em : passagem ? (passagem.em ? 0 : 1) : cabeca;
+    const t = passagem?.t ?? 0, meio = passagem && t >= TROCA, atual = meio ? passagem.para : indice, local = meio ? 0 : cabeca;
     const presenca = !passagem ? 1 : meio ? suave(t, TROCA, TROCA + .1) : 1 - suave(t, 0, TROCA - .02);
     let densidade = 1;
     cenas.forEach((c, i) => {
@@ -195,12 +216,12 @@ async function iniciar() {
       if (!aqui) return;
       densidade = c.mod.update?.({ local, presenca, pointer: ponteiro, dt, tempo, calm })?.nuvem ?? 1;
       if (calm) return;
-      const s = local * DURACAO[c.id];
-      const escrita = i === 0 ? (escrito ? 1 : s / DIGITAR) : passagem && meio && !passagem.em ? (t - TROCA - .04) / .42 : 1;
+      const s = deNovo && !meio ? 99 : local * DURACAO[c.id];   // na segunda volta, só os passos se repetem
+      const escrita = i === 0 ? s / DIGITAR : meio ? (t - TROCA - .04) / .42 : 1;
       c.letras.style.setProperty('--letras', Math.floor(limitar(escrita, 0, 1) * c.total));
       c.secao.style.opacity = presenca;
       c.resto.forEach((el, k) => {
-        const inicio = (i ? .1 : 2.2) + k * .25, op = escrito && sentido <= 0 && local > .02 ? 1 : suave(s, inicio, inicio + .7);
+        const inicio = (i ? .1 : 2.2) + k * .25, op = suave(s, inicio, inicio + .7);
         el.style.opacity = op;
         el.style.translate = `0 ${(1 - op) * 14}px`;
         el.style.visibility = op < .02 ? 'hidden' : '';
@@ -211,15 +232,16 @@ async function iniciar() {
         el.style.translate = `0 ${(1 - op) * 14}px`;
       });
     });
-    const PADRAO = { pos: [0, 0, 8.2], alvo: [0, 0, 0] }, ver = (i, l) => {
-      const c = cenas[i].mod.camera?.(l) ?? PADRAO;
+    const PADRAO = { pos: [0, 0, 8.2], alvo: [0, 0, 0] }, ver = (i, l, v = 0) => {
+      const c = cenas[i].mod.camera?.(l, v) ?? PADRAO;
       if (!i || innerWidth > 760 || innerHeight > 680 || innerWidth > innerHeight) return c;
       const [x, y, z] = c.pos, [ax, ay, az] = c.alvo;   // celular baixo: forma menor e mais alta, para não ficar atrás do texto
       return { pos: [x * 1.6, y - 1.4, z * 1.6], alvo: [ax, ay - 1.4, az] };
     };
-    let cam = ver(atual, local);
+    let cam = ver(indice, cabeca, vivo);
     if (passagem) {   // a câmera viaja junto com a nuvem
-      const de = ver(passagem.de, passagem.em ? 0 : 1), para = ver(passagem.para, passagem.em), k = suave(t, .3, 1), meioTermo = p => de[p].map((v, j) => mix(v, para[p][j], k));
+      const de = cam, para = ver(passagem.para, 0), k = suave(t, .3, 1), sobe = passagem.dir * .9 * limitar(t / TROCA, 0, 1) * (1 - suave(t, .3, .8));   // a forma sobe com o dedo
+      const meioTermo = p => de[p].map((v, j) => mix(v, para[p][j], k) - (j === 1 ? sobe : 0));
       cam = { pos: meioTermo('pos'), alvo: meioTermo('alvo') };
     }
     camera.position.set(cam.pos[0] + ponteiro.x * .22, cam.pos[1] - ponteiro.y * .12, cam.pos[2]);
@@ -243,14 +265,13 @@ async function iniciar() {
     indice = i; cabeca = l; desenhar(0);
     await new Promise(r => setTimeout(r));
   }
-  indice = 0; cabeca = calm ? 1 : 0;
+  ficar(0, calm ? 1 : 0);
   desenhar(0);
 
   let antes = 0, espera = 0;
   comecar = () => {
     antes = performance.now();
     if (!calm) ouvir();
-    if (!calm) { ate = 0; sentido = 1; }   // a primeira cena toca sozinha e espera o gesto
     renderer.setAnimationLoop(laco);
   };
   function laco(agora) {
@@ -261,11 +282,12 @@ async function iniciar() {
     if (lentos > 45 && nitidez > 0.8) { lentos = 0; nitidez = Math.max(0.75, nitidez - 0.25); medir(); }
     deslizar(dt);
     if (dono === 'historia' && !noTopo() && !contada()) scrollTo({ top: 0, behavior: 'instant' });   // o toque era da história, mas o navegador rolou assim mesmo
+    if (!noTopo()) chegou = agora;   // voltou da página: o embalo da roda não troca a cena sozinho
     raiz.classList.toggle('contando', !calm && noTopo() && !contada());
     const coberto = scrollY >= $('#depois').offsetTop;
     renderer.domElement.style.visibility = coberto ? 'hidden' : '';
     raiz.style.setProperty('--saindo', limitar(scrollY / 200, 0, 1));
-    const parado = !sentido && !passagem && noTopo();
+    const parado = !passagem && noTopo();
     espera = parado ? espera + dt : 0;
     $('#dica').classList.toggle('fora', espera < 0.8);
     const acabou = !noTopo() && scrollY > innerHeight * .5;
@@ -284,7 +306,7 @@ async function iniciar() {
   }
 
   // para conferir: ver('rosto', .5) congela o momento, seguir() retoma, ritmo() diz onde a história está
-  window.ver = (id, local) => { renderer.setAnimationLoop(null); indice = IDS.indexOf(id); cabeca = local; passagem = null; for (let i = 0; i < 20; i++) desenhar(1 / 30); };
+  window.ver = (id, local) => { renderer.setAnimationLoop(null); ficar(IDS.indexOf(id), local); for (let i = 0; i < 20; i++) desenhar(1 / 30); };
   window.seguir = () => { antes = performance.now(); renderer.setAnimationLoop(laco); };
-  window.ritmo = () => ({ cena: IDS[indice], local: +cabeca.toFixed(3), sentido, passagem: passagem?.t ?? null, nitidez, quadros: renderer.info.render.frame, rolagem: scrollY });
+  window.ritmo = () => ({ cena: IDS[indice], local: +cabeca.toFixed(3), vivo: +vivo.toFixed(2), deNovo, passagem: passagem && +passagem.t.toFixed(3), nitidez, quadros: renderer.info.render.frame, rolagem: scrollY });
 }

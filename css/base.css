@@ -12,6 +12,8 @@ html { background:var(--fundo); color:var(--texto); font:400 1.0625rem/1.6 var(-
 body { background:var(--fundo); }
 .presa body { overflow:hidden; }
 .contando, .contando body { touch-action:pinch-zoom; }   /* na história o dedo nunca rola a página, nem com o celular ocupado */
+.contando #descida { user-select:none; -webkit-user-select:none; }   /* arrastar com o mouse não marca o texto */
+@media (pointer:fine) { .contando #descida { cursor:grab; } .contando #descida:active { cursor:grabbing; } }
 img { max-width:100%; height:auto; display:block; }
 a { color:inherit; }
 h1, h2, h3 { font-family:var(--mono); font-stretch:75%; font-weight:600; line-height:1.12; letter-spacing:-.04em; text-wrap:balance; }

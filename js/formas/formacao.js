@@ -17,8 +17,9 @@ export async function formas({ n }) {
   return [{ de: 0, leva: 1.6, pos, tom }];
 }
 
-export function camera(local) {
-  const a = (local - .5) * .87;   // ~50 graus ao longo da cena
+export function camera(local, vivo = 0) {
+  const a = (local - .5) * .87 + Math.sin(vivo * .316) * .5;   // depois segue balançando, na mesma velocidade
+  // ~50 graus ao longo da cena
   const emPe = innerWidth < innerHeight, d = emPe ? 10.6 : 8.2, y = emPe ? -.2 : 0;   // em pé: afasta e sobe, para não cobrir o texto
   return { pos: [Math.sin(a) * d, y, Math.cos(a) * d], alvo: [0, y, 0] };
 }

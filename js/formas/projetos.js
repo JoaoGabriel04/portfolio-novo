@@ -1,5 +1,6 @@
 import { sorteador } from '../particulas.js';
 export const clima = { fundo: '#0B0607' };
+export const ciclo = true;   // depois do último projeto, volta ao primeiro
 
 export async function formas({ n }) {
   return [
@@ -10,7 +11,8 @@ export async function formas({ n }) {
 }
 
 export function camera(local) {
-  const a = Math.sin(local * 11) * .16;   // balanço de ~18 graus para mostrar volume
+  const a = Math.sin(local * Math.PI * 4) * .16;   // duas voltas inteiras: o fim emenda no começo
+  // balanço de ~18 graus para mostrar volume
   const emPe = innerWidth < innerHeight, d = emPe ? 10.2 : 9, y = emPe ? -.2 : -.12;   // em pé: afasta e sobe, para caber acima do texto
   return { pos: [Math.sin(a) * d, y, Math.cos(a) * d], alvo: [0, y, 0] };
 }
