@@ -21,7 +21,9 @@
 
 .grande { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); }
 .grande h3 { font-size:clamp(1.8rem, 3vw, 2.6rem); }
-.captura { width:100%; border-radius:4px; }
+/* a imagem traz fumaça em volta: a sobra (7% de cada lado) vaza da coluna e a captura fica alinhada */
+.captura { width:114%; max-width:none; margin:-4.35% -7%; }
+#projetos { overflow-x:clip; }
 .inverso { grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); }
 .inverso .captura { grid-column:2; grid-row:1; }
 .inverso .ficha { grid-column:1; grid-row:1; }

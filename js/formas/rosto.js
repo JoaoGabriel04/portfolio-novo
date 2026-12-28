@@ -38,7 +38,7 @@ export async function formas({ n, grupo, carregar }) {
 
   return [
     { de: 0, ...espalhada(n) },
-    { de: 0.16, leva: 2.6, ...retrato(n, foto.image) },
+    { de: 0.16, leva: 2.6, ...retrato(n, luz.image) },
   ];
 }
 
@@ -57,17 +57,19 @@ function retrato(n, imagem) {
   const L = 512, tela = Object.assign(document.createElement('canvas'), { width: L, height: L });
   const ctx = tela.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(imagem, 0, 0, L, L);
-  const px = ctx.getImageData(0, 0, L, L).data, Y = new Float32Array(L * L), soma = new Float32Array(L * L);
-  for (let i = 0; i < L * L; i++) Y[i] = px[i * 4 + 3] < 128 ? 0 : (px[i * 4] * .3 + px[i * 4 + 1] * .59 + px[i * 4 + 2] * .11) / 255;
+  const px = ctx.getImageData(0, 0, L, L).data, Y = new Float32Array(L * L), soma = new Float32Array(L * L), beira = new Float32Array(L * L);
+  for (let i = 0; i < L * L; i++) Y[i] = px[i * 4 + 3] < 128 ? 0 : Math.min(1, (px[i * 4] * .3 + px[i * 4 + 1] * .59 + px[i * 4 + 2] * .11) / 168);   // 168: o ponto mais claro da pele, já que a foto é escura
   let total = 0;
   for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
     const i = y * L + x;
-    if (px[i * 4 + 3] >= 128 && x > 1 && y > 1 && x < L - 2 && y < L - 2) {
+    if (px[i * 4 + 3] >= 128 && x > 2 && y > 2 && x < L - 3 && y < L - 2) {
       const traco = Math.abs(Y[i + 2] - Y[i - 2]) + Math.abs(Y[i + 2 * L] - Y[i - 2 * L]);
       const u = x / L, v = y / L;
+      // silhueta: cabelo e camisa são pretos e só aparecem pelo contorno
+      beira[i] = Math.min(1, (4 * px[i * 4 + 3] - px[(i + 3) * 4 + 3] - px[(i - 3) * 4 + 3] - px[(i - 3 * L) * 4 + 3] - (y < L - 3 ? px[(i + 3 * L) * 4 + 3] : 255)) / 255);
       const camisa = v > .57 && Math.max(px[i * 4], 1) - px[i * 4 + 2] < 34;   // quase sem cor: tecido
       const borda = Math.min(1, u / .1, (1 - u) / .1, (1 - v) / .22);
-      total += borda * (camisa ? .05 + traco * .9 : .04 + Math.pow(Y[i], 3) * 2.2 + traco * 1.1);
+      total += borda * (camisa ? .05 + traco * 1.6 + beira[i] * .9 : .04 + Math.pow(Y[i], 3) * 2.2 + traco * 1.1 + beira[i] * .5);
     }
     soma[i] = total;
   }
@@ -78,7 +80,7 @@ function retrato(n, imagem) {
     while (a < b) { const m = a + b >> 1; if (soma[m] < alvo) a = m + 1; else b = m; }
     const x = a % L, y = a / L | 0, claro = Y[a];
     pos.set([((x + r()) / L - .5) * LADO, (.5 - (y + r()) / L) * LADO, (claro - .5) * .35 + (r() - .5) * .05], k * 3);
-    tom[k] = Math.pow(Math.max(0, Math.min(1, (claro - .18) / (y / L > .6 ? .82 : .62))), 1.7);   // mais contraste no rosto que na camisa
+    tom[k] = Math.pow(Math.max(0, Math.min(1, (claro - .18) / (y / L > .6 ? .82 : .62))), 1.7) + beira[a] * .45;   // mais contraste no rosto que na camisa
   }
   return { pos, tom };
 }
