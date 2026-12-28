@@ -5,7 +5,7 @@ export const ciclo = true;   // depois do último projeto, volta ao primeiro
 export async function formas({ n }) {
   return [
     { de: 0, leva: 1.6, ...amostrar(n, 41, colmeia()) },
-    { de: .45, leva: 1.6, ...amostrar(n, 42, torre()) },
+    { de: .45, leva: 1.6, ...amostrar(n, 42, xicara()) },
     { de: .72, leva: 1.6, ...amostrar(n, 43, banco()) },
   ];
 }
@@ -81,72 +81,63 @@ function colmeia() {
   return pecas;
 }
 
-/* Cronarca: torre redonda de pedra com ameias, porta, janela e bandeira */
-function torre() {
-  const pecas = [], R = .92, Rt = 1.12, base = -2, topo = .4, FIADA = .3;
-  const cil = (a, raio, y) => [Math.sin(a) * raio, y, Math.cos(a) * raio];
-  const tomEm = (a, k = 0) => .1 + .62 * luz([Math.sin(a), 0, Math.cos(a)]) + k;
-  const arco = (x, y, meia, pe, alto) => Math.abs(x) < meia && y > pe && (y < alto || x * x + (y - alto) ** 2 < meia * meia);
-  const porta = [.34, base, -1.4], janela = [.2, -.55, -.2];
-  const buraco = (a, y) => Math.abs(a) < 1.2 && (arco(Math.sin(a) * R, y, ...porta) || arco(Math.sin(a) * R, y, ...janela));
+/* Ladeira Café: xícara com pires, alça e vapor, vista um pouco de cima */
+function xicara() {
+  const pecas = [], INC = .42, BASE = -1.35, BOCA = .35, R = 1.12, VOLTA = Math.PI * 2;
+  const vista = ([x, y, z]) => [x - .18, y * Math.cos(INC) - z * Math.sin(INC) - .1, y * Math.sin(INC) + z * Math.cos(INC)];
+  const em = (a, raio, y) => vista([Math.sin(a) * raio, y, Math.cos(a) * raio]);
+  const raioEm = t => .5 + (R - .5) * Math.pow(t, .55);   // bojo: abre rápido embaixo e sobe quase reto
+  const claro = (a, y = 0) => luz(unit(vista([Math.sin(a), y, Math.cos(a)]).map((v, i) => v + [.18, .1, 0][i])));
+  const anel = (raio, y, grossura, tom, densidade, so = () => true) => pecas.push({ peso: VOLTA * raio * densidade, ponto: r => {
+    let a, p;
+    do { a = r() * VOLTA; p = em(a, raio + (r() - .5) * grossura, y); } while (!so(a, p));
+    return [...p, tom + .25 * claro(a)];
+  } });
 
-  const parede = (raio, y0, y1, densidade, k) => pecas.push({ peso: 3.6 * raio * (y1 - y0) * densidade, ponto: r => {
-    let a, y;
-    do { a = (r() - .5) * 3.6; y = y0 + r() * (y1 - y0); } while (raio === R && buraco(a, y));
-    return [...cil(a, raio, y), tomEm(a, k)];
+  // corpo: só a metade virada para a câmera
+  pecas.push({ peso: 9, ponto: r => {
+    const a = (r() - .5) * Math.PI, t = r();
+    return [...em(a, raioEm(t), BASE + (BOCA - BASE) * t), .08 + .62 * claro(a, -.25)];
   } });
-  parede(R, base, topo, 1, 0);
-  parede(Rt, topo, topo + .32, 1.3, .04);
-
-  const anel = (raio, y, grossura, mais, densidade) => pecas.push({ peso: 3.4 * raio * densidade, ponto: r => {
-    let a;
-    do { a = (r() - .5) * 3.4; } while (raio === R && buraco(a, y));
-    const p = cil(a, raio, y + (r() - .5) * grossura);
-    return [...p, tomEm(a, mais)];
+  for (const s of [-1, 1]) for (let i = 0; i < 12; i++) {   // silhueta
+    const p = t => em(s * Math.PI / 2, raioEm(t), BASE + (BOCA - BASE) * t);
+    pecas.push(barra(p(i / 12), p((i + 1) / 12), .04, s < 0 ? .9 : .5, 4.5));
+  }
+  // boca, parede de dentro e café com um redemoinho
+  anel(R, BOCA, .05, .7, 5);
+  anel(R * .86, BOCA - .16, .03, .45, 2.4);
+  pecas.push({ peso: 2.2, ponto: r => {
+    const a = r() * VOLTA, d = R * .84 * Math.sqrt(r());
+    return [...em(a, d, BOCA - .16), .1];
   } });
-  // fiadas e juntas desencontradas
-  for (let f = 0, y = base; y < topo; f++, y += FIADA) {
-    anel(R, y, .025, .24, 1.6);
-    for (let j = -5; j <= 5; j++) {
-      const a = (j + (f % 2) * .5) * .42, y1 = Math.min(topo, y + FIADA);
-      if (Math.abs(a) < 1.7 && !buraco(a, y + FIADA / 2)) pecas.push(barra(cil(a, R, y), cil(a, R, y1), .02, tomEm(a, .22), 1.3));
-    }
-  }
-  anel(R, base, .05, .35, 3);
-  anel(Rt, topo, .045, .4, 4);
-  anel(Rt, topo + .32, .045, .4, 4);
-  for (const s of [-1, 1]) {   // silhueta
-    pecas.push(barra([s * R, base, 0], [s * R, topo, 0], .045, s < 0 ? .85 : .42, 4));
-    pecas.push(barra([s * Rt, topo, 0], [s * Rt, topo + .32, 0], .045, s < 0 ? .85 : .42, 4));
-  }
-  // ameias
-  for (let m = -3; m <= 3; m++) {
-    const c = m * .71, meia = .2, y0 = topo + .32, y1 = y0 + .4;
-    if (Math.abs(c) > 1.9) continue;
-    const a0 = c - meia, a1 = c + meia, t = tomEm(c);
-    pecas.push({ peso: meia * 2 * Rt * .4 * 1.5, ponto: r => { const a = a0 + r() * meia * 2; return [...cil(a, Rt, y0 + r() * .4), t]; } });
-    for (const [p, q] of [[cil(a0, Rt, y0), cil(a0, Rt, y1)], [cil(a1, Rt, y0), cil(a1, Rt, y1)], [cil(a0, Rt, y1), cil(a1, Rt, y1)]])
-      pecas.push(barra(p, q, .04, t + .3, 3.5));
-  }
-  // molduras em arco da porta e da janela
-  for (const [meia, pe, alto] of [porta, janela]) {
-    const p = (x, y) => [x, y, Math.sqrt(R * R - x * x) + .02];
-    pecas.push(barra(p(-meia, pe), p(-meia, alto), .06, .95, 7), barra(p(meia, pe), p(meia, alto), .06, .8, 7));
-    for (let i = 0; i < 8; i++) {
-      const q = k => p(-Math.cos(k * Math.PI / 8) * meia, alto + Math.sin(k * Math.PI / 8) * meia);
-      pecas.push(barra(q(i), q(i + 1), .06, .9, 7));
-    }
-  }
-  pecas.push(barra([-.2, -.55, R], [.2, -.55, R], .06, .9, 7), barra([0, -.55, R], [0, .0, R], .03, .5, 3));
-  // bandeira
-  pecas.push(barra([0, .72, 0], [0, 2, 0], .045, .85, 9));
-  pecas.push({ peso: 1.3, ponto: r => {
-    let a = r(), b = r();
-    if (a + b > 1) { a = 1 - a; b = 1 - b; }
-    const x = a * .95 + b * 0, y = 1.96 - b * .56 - a * .28;
-    return [x, y, Math.sin(x * 6) * .07, .6 + .25 * Math.cos(x * 6)];
+  pecas.push({ peso: 5, ponto: r => {
+    const k = r(), a = k * VOLTA * 1.8 + (r() < .5 ? 0 : Math.PI);
+    return [...em(a, R * .74 * k + (r() - .5) * .05, BOCA - .16), .85 - .3 * k];
   } });
-  pecas.push(barra([0, 1.96, 0], [.95, 1.68, -.04], .035, .95, 5), barra([.95, 1.68, -.04], [0, 1.4, 0], .035, .9, 5));
+  // alça
+  for (const [rx, ry, tom] of [[.52, .5, .85], [.33, .31, .5]]) for (let i = 0; i < 14; i++) {
+    const p = k => { const a = -1.75 + 3.5 * k / 14; return vista([R - .06 + Math.cos(a) * rx, -.28 + Math.sin(a) * ry, 0]); };
+    pecas.push(barra(p(i), p(i + 1), .05, tom, 5));
+  }
+  pecas.push({ peso: 1.6, ponto: r => {
+    const a = -1.75 + 3.5 * r(), k = r();
+    return [...vista([R - .06 + Math.cos(a) * (.33 + .19 * k), -.28 + Math.sin(a) * (.31 + .19 * k), (r() - .5) * .16]), .3 + .3 * k];
+  } });
+  // pires: some o que ficaria atrás da xícara (a nuvem não tem profundidade)
+  const livre = (a, p) => Math.cos(a) > 0 || Math.abs(p[0] + .18) > R * .98;
+  anel(1.72, BASE + .1, .05, .6, 5, livre);
+  anel(1.62, BASE + .06, .03, .3, 2, livre);
+  anel(.95, BASE - .02, .03, .35, 2, a => Math.cos(a) > .2);
+  pecas.push({ peso: 4, ponto: r => {
+    let a, d, p;
+    do { a = r() * VOLTA; d = .7 + 1.0 * Math.sqrt(r()); p = em(a, d, BASE + .1 * (d - .7)); } while (!livre(a, p) || (p[1] > em(0, .5, BASE)[1] && Math.abs(p[0] + .18) < .8));
+    return [...p, .12 + .22 * claro(a, 1)];
+  } });
+  // vapor
+  for (const [x, alto, fase] of [[-.42, 1.05, 0], [0, 1.4, 1.6], [.42, 1.0, 3.1]]) pecas.push({ peso: alto * 2.6, ponto: r => {
+    const k = r(), abre = .03 + .1 * k;
+    return [x - .18 + Math.sin(k * 5.2 + fase) * .15 + (r() - .5) * abre, .62 + k * alto, (r() - .5) * .2, .8 * (1 - k) + .12];
+  } });
   return pecas;
 }
 
